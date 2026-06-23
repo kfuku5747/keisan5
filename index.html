@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文字式の分数計算トレーニング</title>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-light: #eff6ff;
+      --accent: #3b82f6;
+      --accent-light: #dbeafe;
+      --success: #10b981;
+      --success-light: #ecfdf5;
+      --border: #e2e8f0;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.03);
+      --font-friendly: 'M PLUS Rounded 1c', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-math: 'Outfit', 'Times New Roman', Times, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-friendly);
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      z-index: 1;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      padding: 40px 30px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    /* Progress bar */
+    .progress-container {
+      margin-bottom: 30px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .progress-bar-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--primary) 100%);
+      width: 0%;
+      border-radius: 9999px;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Headings */
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+      letter-spacing: -0.5px;
+    }
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 30px;
+    }
+
+    /* Math display */
+    .problem-box {
+      background: var(--primary-light);
+      border-radius: 18px;
+      padding: 30px 20px;
+      margin-bottom: 30px;
+      border: 1px solid var(--accent-light);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 150px;
+    }
+
+    .math-expr {
+      font-family: var(--font-math);
+      font-size: 1.6rem;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .math-expr i {
+      font-family: 'Times New Roman', Times, serif;
+      font-style: italic;
+      font-weight: 600;
+      color: #0f172a;
+      padding: 0 1px;
+    }
+    .math-fraction {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      padding: 0 8px;
+    }
+    .math-fraction .num {
+      border-bottom: 2px solid #475569;
+      padding-bottom: 4px;
+      text-align: center;
+      width: 100%;
+      white-space: nowrap;
+    }
+    .math-fraction .den {
+      padding-top: 4px;
+      text-align: center;
+      width: 100%;
+    }
+    .math-operator {
+      padding: 0 16px;
+      font-size: 2rem;
+      color: #334155;
+      font-weight: 500;
+    }
+
+    /* Main Problem styling overrides */
+    .problem-box .math-expr {
+      font-size: 2.1rem;
+    }
+    .problem-box .math-fraction .num {
+      border-bottom-width: 2.5px;
+      padding-bottom: 6px;
+    }
+    .problem-box .math-fraction .den {
+      padding-top: 6px;
+    }
+    .problem-box .math-operator {
+      font-size: 2.4rem;
+    }
+
+    /* Explanation section */
+    .explanation-container {
+      margin-top: 30px;
+      text-align: left;
+      border-top: 1.5px dashed var(--border);
+      padding-top: 30px;
+      animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .explanation-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .explanation-title::before {
+      content: "";
+      display: inline-block;
+      width: 6px;
+      height: 16px;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .step-card {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      border: 1px solid #f1f5f9;
+    }
+    .step-header {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-badge {
+      background: var(--accent-light);
+      color: var(--primary);
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+    .step-body {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .step-math-wrapper {
+      margin-top: 12px;
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Final Answer Card */
+    .answer-card {
+      background: var(--success-light);
+      border: 1px solid #a7f3d0;
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 25px;
+      text-align: center;
+    }
+    .answer-card-title {
+      font-weight: 700;
+      color: #047857;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    .answer-card .math-expr {
+      font-size: 2.1rem;
+      color: #065f46;
+    }
+    .answer-card i {
+      color: #065f46;
+    }
+    .answer-card .math-fraction .num {
+      border-bottom-color: #047857;
+    }
+
+    /* Buttons */
+    .btn-container {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+    }
+    .btn {
+      font-family: var(--font-friendly);
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 14px 36px;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+      background: linear-gradient(135deg, #4f46e5 0%, var(--primary-hover) 100%);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: #e2e8f0;
+      transform: translateY(-1px);
+    }
+    .btn-secondary:active {
+      transform: translateY(0);
+    }
+
+    /* Screen toggles */
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Start screen styling */
+    .start-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      display: inline-block;
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .start-desc {
+      color: var(--text-muted);
+      line-height: 1.7;
+      margin-bottom: 30px;
+      font-size: 0.95rem;
+    }
+    .rule-box {
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: left;
+      margin-bottom: 30px;
+      border: 1px solid var(--border);
+    }
+    .rule-box h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 10px;
+    }
+    .rule-box ul {
+      list-style-type: none;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+    .rule-box li {
+      margin-bottom: 6px;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .rule-box li::before {
+      content: "•";
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* Finish Screen styling */
+    .congrats-card {
+      padding: 20px 0;
+    }
+    .finish-icon {
+      font-size: 5rem;
+      margin-bottom: 20px;
+      display: inline-block;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .finish-title {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #047857;
+      margin-bottom: 15px;
+    }
+    .finish-desc {
+      color: var(--text-muted);
+      margin-bottom: 30px;
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    /* Review log */
+    .review-log {
+      margin-top: 30px;
+      border-top: 1.5px solid var(--border);
+      padding-top: 25px;
+      text-align: left;
+    }
+    .review-log-title {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text-main);
+      margin-bottom: 15px;
+    }
+    .review-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .review-item-header {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+    }
+    .review-item-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .review-arrow {
+      color: var(--text-muted);
+      font-size: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="container">
+    <!-- START SCREEN -->
+    <div id="start-screen" class="card screen active">
+      <div class="start-icon">✏️</div>
+      <h1>文字式の分数計算練習</h1>
+      <p class="subtitle">Fractional Algebraic Expressions Practice</p>
+      <div class="start-desc">
+        文字を含む分数式の引き算をトレーニングするアプリです。<br>
+        問題を解いてから「解答」ボタンを押して答えを確認しましょう。
+      </div>
+      <div class="btn-container">
+        <button class="btn btn-primary" onclick="startApp()">練習を始める</button>
+      </div>
+    </div>
+
+    <!-- PRACTICE SCREEN -->
+    <div id="practice-screen" class="card screen">
+      <div class="progress-container">
+        <div class="progress-info">
+          <span id="question-number">第 1 問</span>
+          <span id="progress-text">1 / 5</span>
+        </div>
+        <div class="progress-bar-track">
+          <div id="progress-bar-fill" class="progress-bar-fill"></div>
+        </div>
+      </div>
+
+      <h2 style="font-size: 1.2rem; margin-bottom: 20px; font-weight: 500; color: var(--text-muted);">
+        次の式を計算して、最も簡単な形で答えなさい。
+      </h2>
+
+      <div class="problem-box">
+        <!-- Render problem here dynamically -->
+        <div id="problem-area"></div>
+      </div>
+
+      <div id="explanation-area" class="explanation-container" style="display: none;">
+        <!-- Render explanation here dynamically -->
+      </div>
+
+      <div class="btn-container">
+        <button id="action-btn" class="btn btn-primary" onclick="handleActionClick()">解答</button>
+      </div>
+    </div>
+
+    <!-- FINISH SCREEN -->
+    <div id="finish-screen" class="card screen">
+      <div class="congrats-card">
+        <div class="finish-icon">🎉</div>
+        <h1 class="finish-title">お疲れ様</h1>
+        <p class="finish-desc">
+          5問すべての計算トレーニングが完了しました！<br>
+          最後までよく頑張りましたね。
+        </p>
+        
+        <div class="review-log">
+          <div class="review-log-title">今回の問題のふり返り</div>
+          <div id="review-list">
+            <!-- Render review items dynamically -->
+          </div>
+        </div>
+
+        <div class="btn-container">
+          <button class="btn btn-primary" onclick="restartApp()">もう一度挑戦する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State management
+    let state = {
+      questions: [],
+      currentIndex: 0,
+      showAnswer: false,
+      history: []
+    };
+
+    function sanitizeDoubleMinus(text) {
+      if (typeof text !== 'string') return text;
+      return text
+        .replace(/-\s*-b/g, '-b')
+        .replace(/-\s*-<i>b<\/i>/g, '-<i>b</i>')
+        .replace(/&minus;\s*-b/g, '&minus;b')
+        .replace(/&minus;\s*-<i>b<\/i>/g, '&minus;<i>b</i>')
+        .replace(/-\s*&minus;\s*b/g, '-b')
+        .replace(/-\s*&minus;\s*<i>b<\/i>/g, '-<i>b</i>')
+        .replace(/&minus;\s*&minus;\s*b/g, '&minus;b')
+        .replace(/&minus;\s*&minus;\s*<i>b<\/i>/g, '&minus;<i>b</i>');
+    }
+
+    // Math helper functions
+    function gcd(x, y) {
+      x = Math.abs(x);
+      y = Math.abs(y);
+      while (y) {
+        const t = y;
+        y = x % y;
+        x = t;
+      }
+      return x;
+    }
+
+    function gcd3(x, y, z) {
+      return gcd(gcd(x, y), z);
+    }
+
+    // Beautifully formats algebraic terms into clean HTML math
+    // e.g. [{coeff: 2, variable: 'a'}, {coeff: -1, variable: 'b'}] -> '2<i>a</i> - <i>b</i>'
+    function formatTerms(terms, useItalic = true) {
+      let result = '';
+      let isFirst = true;
+      
+      for (const term of terms) {
+        if (term.coeff === 0) continue;
+        const v = useItalic ? `<i>${term.variable}</i>` : term.variable;
+        
+        if (isFirst) {
+          if (term.coeff === 1) result += v;
+          else if (term.coeff === -1) result += `-${v}`;
+          else result += `${term.coeff}${v}`;
+          isFirst = false;
+        } else {
+          if (term.coeff === 1) result += ` + ${v}`;
+          else if (term.coeff === -1) result += ` - ${v}`;
+          else if (term.coeff > 0) result += ` + ${term.coeff}${v}`;
+          else result += ` - ${Math.abs(term.coeff)}${v}`;
+        }
+      }
+      
+      if (result === '') return '0';
+      return result;
+    }
+
+    // Generate a single question following conditions:
+    // 1. Denominators are positive integers
+    // 2. Numerators are linear terms of a and b
+    // 3. Subtraction between the two terms
+    // 4. Left denominator is a divisor of right denominator (d1 is divisor of d2)
+    function generateQuestion() {
+      const d1Options = [2, 3, 4, 5];
+      const d1 = d1Options[Math.floor(Math.random() * d1Options.length)];
+      
+      const multiplierOptions = [2, 3, 4];
+      const k = multiplierOptions[Math.floor(Math.random() * multiplierOptions.length)];
+      const d2 = d1 * k; // d1 is a divisor of d2
+      
+      // Coefficients between -5 and 5, excluding 0
+      const possibleCoeffs = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5];
+      const getRandomCoeff = () => possibleCoeffs[Math.floor(Math.random() * possibleCoeffs.length)];
+      
+      const p1 = getRandomCoeff();
+      const q1 = getRandomCoeff();
+      const p2 = getRandomCoeff();
+      const q2 = getRandomCoeff();
+      
+      return { d1, d2, k, p1, q1, p2, q2 };
+    }
+
+    function generateUniqueQuestions(count = 5) {
+      const list = [];
+      const keys = new Set();
+      let attempts = 0;
+      
+      while (list.length < count && attempts < 150) {
+        attempts++;
+        const q = generateQuestion();
+        const key = `${q.d1}_${q.d2}_${q.p1}_${q.q1}_${q.p2}_${q.q2}`;
+        if (!keys.has(key)) {
+          keys.add(key);
+          list.push(q);
+        }
+      }
+      
+      // Fallback in case of unique collisions (unlikely)
+      while (list.length < count) {
+        list.push(generateQuestion());
+      }
+      
+      return list;
+    }
+
+    // Logic transitions
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove('active');
+      });
+      document.getElementById(screenId).classList.add('active');
+    }
+
+    function startApp() {
+      state.questions = generateUniqueQuestions(5);
+      state.currentIndex = 0;
+      state.showAnswer = false;
+      state.history = [];
+      setupQuestion();
+      showScreen('practice-screen');
+    }
+
+    function restartApp() {
+      // Clear confetti
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      startApp();
+    }
+
+    function setupQuestion() {
+      state.showAnswer = false;
+      
+      const q = state.questions[state.currentIndex];
+      
+      // Update progress tracker
+      document.getElementById('question-number').innerText = `第 ${state.currentIndex + 1} 問`;
+      document.getElementById('progress-text').innerText = `${state.currentIndex + 1} / 5`;
+      const progressPercent = ((state.currentIndex + 1) / 5) * 100;
+      document.getElementById('progress-bar-fill').style.width = `${progressPercent}%`;
+      
+      // Render problem mathematical formula
+      const leftNumText = formatTerms([{coeff: q.p1, variable: 'a'}, {coeff: q.q1, variable: 'b'}]);
+      const rightNumText = formatTerms([{coeff: q.p2, variable: 'a'}, {coeff: q.q2, variable: 'b'}]);
+      
+      const problemArea = document.getElementById('problem-area');
+      const problemHTML = `
+        <div class="math-expr">
+          <div class="math-fraction">
+            <div class="num">${leftNumText}</div>
+            <div class="den">${q.d1}</div>
+          </div>
+          <div class="math-operator">&minus;</div>
+          <div class="math-fraction">
+            <div class="num">${rightNumText}</div>
+            <div class="den">${q.d2}</div>
+          </div>
+        </div>
+      `;
+      problemArea.innerHTML = sanitizeDoubleMinus(problemHTML);
+      
+      // Hide explanations
+      const explanationArea = document.getElementById('explanation-area');
+      explanationArea.style.display = 'none';
+      explanationArea.innerHTML = '';
+      
+      // Reset button
+      const actionBtn = document.getElementById('action-btn');
+      actionBtn.innerText = '解答';
+      actionBtn.className = 'btn btn-primary';
+    }
+
+    function handleActionClick() {
+      if (!state.showAnswer) {
+        revealAnswer();
+      } else {
+        nextQuestion();
+      }
+    }
+
+    function revealAnswer() {
+      state.showAnswer = true;
+      const q = state.questions[state.currentIndex];
+      
+      // Calculate
+      const leftNumText = formatTerms([{coeff: q.p1, variable: 'a'}, {coeff: q.q1, variable: 'b'}]);
+      const rightNumText = formatTerms([{coeff: q.p2, variable: 'a'}, {coeff: q.q2, variable: 'b'}]);
+      
+      // Common Denominator
+      const commonNumText = `${q.k}(${leftNumText}) - (${rightNumText})`;
+      
+      // Expanded Numerator
+      // k*p1 a + k*q1 b - p2 a - q2 b
+      const expandedTerms = [
+        { coeff: q.k * q.p1, variable: 'a' },
+        { coeff: q.k * q.q1, variable: 'b' },
+        { coeff: -q.p2, variable: 'a' },
+        { coeff: -q.q2, variable: 'b' }
+      ];
+      const expandedNumText = formatTerms(expandedTerms);
+      
+      // Combined Numerator
+      const P = q.k * q.p1 - q.p2;
+      const Q = q.k * q.q1 - q.q2;
+      const combinedTerms = [
+        { coeff: P, variable: 'a' },
+        { coeff: Q, variable: 'b' }
+      ];
+      const combinedNumText = formatTerms(combinedTerms);
+      
+      // Reduction
+      const g = gcd3(P, Q, q.d2);
+      const isReducible = g > 1;
+      
+      let finalAnswerHTML = '';
+      let finalNumText = '';
+      let finalDen = q.d2;
+      
+      if (isReducible) {
+        finalDen = q.d2 / g;
+        finalNumText = formatTerms([
+          { coeff: P / g, variable: 'a' },
+          { coeff: Q / g, variable: 'b' }
+        ]);
+        
+        if (finalDen === 1) {
+          finalAnswerHTML = `<span style="font-size: 2.1rem; font-weight: 500;">${finalNumText}</span>`;
+        } else {
+          finalAnswerHTML = `
+            <div class="math-fraction">
+              <div class="num">${finalNumText}</div>
+              <div class="den">${finalDen}</div>
+            </div>
+          `;
+        }
+      } else {
+        finalNumText = combinedNumText;
+        finalAnswerHTML = `
+          <div class="math-fraction">
+            <div class="num">${combinedNumText}</div>
+            <div class="den">${q.d2}</div>
+          </div>
+        `;
+      }
+      
+      // Build step-by-step elements
+      let stepsHTML = `
+        <div class="explanation-title">解き方の解説</div>
+        
+        <div class="step-card">
+          <div class="step-header">
+            <span class="step-badge">ステップ 1</span>
+            <span>通分する（分母を ${q.d2} にそろえる）</span>
+          </div>
+          <div class="step-body">
+            左側の式の分母と分子を <strong>${q.k}</strong> 倍して、右側の式の分母と同じ <strong>${q.d2}</strong> にまとめます。
+            <div class="step-math-wrapper">
+              <div class="math-expr">
+                <div class="math-operator">=</div>
+                <div class="math-fraction">
+                  <div class="num">${commonNumText}</div>
+                  <div class="den">${q.d2}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-header">
+            <span class="step-badge">ステップ 2</span>
+            <span>分子を展開して整理する</span>
+          </div>
+          <div class="step-body">
+            分子のカッコを外して、同類項をまとめます。
+            <div class="step-math-wrapper" style="flex-direction: column; gap: 10px;">
+              <div class="math-expr">
+                <div class="math-operator">=</div>
+                <div class="math-fraction">
+                  <div class="num">${expandedNumText}</div>
+                  <div class="den">${q.d2}</div>
+                </div>
+              </div>
+              <div class="math-expr" style="margin-top: 5px;">
+                <div class="math-operator">=</div>
+                <div class="math-fraction">
+                  <div class="num">${combinedNumText}</div>
+                  <div class="den">${q.d2}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (isReducible) {
+        stepsHTML += `
+          <div class="step-card">
+            <div class="step-header">
+              <span class="step-badge">ステップ 3</span>
+              <span>分母と分子を約分する</span>
+            </div>
+            <div class="step-body">
+              分子のすべての項の係数（${P} と ${Q}）と、分母（${q.d2}）に共通する約数である <strong>${g}</strong> で約分します。
+              <div class="step-math-wrapper">
+                <div class="math-expr">
+                  <div class="math-operator">=</div>
+                  ${finalDen === 1 ? `
+                    <span style="font-size: 1.6rem; padding-left: 8px;">${finalNumText}</span>
+                  ` : `
+                    <div class="math-fraction">
+                      <div class="num">${finalNumText}</div>
+                      <div class="den">${finalDen}</div>
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      stepsHTML += `
+        <div class="answer-card">
+          <div class="answer-card-title">正しい答え</div>
+          <div class="math-expr">
+            ${finalAnswerHTML}
+          </div>
+        </div>
+      `;
+
+      const explanationArea = document.getElementById('explanation-area');
+      explanationArea.innerHTML = sanitizeDoubleMinus(stepsHTML);
+      explanationArea.style.display = 'block';
+
+      // Save to history for review page
+      state.history.push({
+        problemHTML: document.getElementById('problem-area').innerHTML,
+        answerHTML: sanitizeDoubleMinus(finalAnswerHTML)
+      });
+
+      // Update button text to proceed
+      const actionBtn = document.getElementById('action-btn');
+      if (state.currentIndex === 4) {
+        actionBtn.innerText = '結果を見る';
+        actionBtn.className = 'btn btn-primary';
+      } else {
+        actionBtn.innerText = '次の問題へ';
+        actionBtn.className = 'btn btn-primary';
+      }
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < 4) {
+        state.currentIndex++;
+        setupQuestion();
+      } else {
+        finishTraining();
+      }
+    }
+
+    function finishTraining() {
+      showScreen('finish-screen');
+      renderReviewLog();
+      startConfetti();
+    }
+
+    function renderReviewLog() {
+      const reviewList = document.getElementById('review-list');
+      reviewList.innerHTML = '';
+      
+      state.history.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        div.innerHTML = `
+          <div class="review-item-header">
+            <span>第 ${index + 1} 問</span>
+          </div>
+          <div class="review-item-body">
+            <div class="math-expr">${item.problemHTML}</div>
+            <div class="review-arrow">⬇︎</div>
+            <div class="math-expr">${item.answerHTML}</div>
+          </div>
+        `;
+        reviewList.appendChild(div);
+      });
+    }
+
+    // Confetti Animation Effect
+    function startConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      
+      const colors = ['#3b82f6', '#60a5fa', '#93c5fd', '#34d399', '#fbbf24', '#f87171', '#c084fc'];
+      const particles = [];
+      
+      for (let i = 0; i < 110; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * -canvas.height,
+          size: Math.random() * 8 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          speed: Math.random() * 3 + 2,
+          angle: Math.random() * 360,
+          spin: Math.random() * 4 - 2
+        });
+      }
+      
+      let animationId;
+      function update() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        
+        particles.forEach(p => {
+          p.y += p.speed;
+          p.x += Math.sin(p.angle * Math.PI / 180) * 0.5;
+          p.angle += p.spin;
+          
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+          ctx.restore();
+          
+          if (p.y < canvas.height) {
+            alive = true;
+          }
+        });
+        
+        if (alive) {
+          animationId = requestAnimationFrame(update);
+        }
+      }
+      
+      update();
+      
+      window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
+    }
+  </script>
+</body>
+</html>
